@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RegexRanch (offline)</title>
+<style>
+  :root {
+    --bg: #f6f7f8; --card: #ffffff; --text: #1d2125; --muted: #5d6670; --line: #dadfe4;
+    --accent: #be185d; --accent-dark: #9d174d; --on-accent: #ffffff;
+    --m1: #fde68a; --m2: #fdba74; --code-bg: #14181c; --code-text: #e6efe9; --err-bg: #fdeaea; --err-text: #9b1c1c;
+    --warn-bg: #fff6df; --warn-text: #7a5200; --g1: #bfdbfe; --g2: #bbf7d0; --g3: #e9d5ff; --g4: #fecdd3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121416; --card: #1b1e21; --text: #e6e9ec; --muted: #9aa3ab; --line: #2c3237;
+      --accent: #f472b6; --accent-dark: #f9a8d4; --on-accent: #0b0b0b;
+      --m1: #6b5a14; --m2: #7c4a14; --code-bg: #0b0d0f; --err-bg: #3a1717; --err-text: #fca5a5;
+      --warn-bg: #3a2f12; --warn-text: #f1cf86; --g1: #1e3a6b; --g2: #14532d; --g3: #4c2a7a; --g4: #7a2a3a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { margin: 0 0 4px; font-size: 28px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--on-accent); vertical-align: middle; margin-left: 8px; }
+  button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); cursor: pointer; }
+  button:hover { filter: brightness(1.08); }
+  button.secondary { background: transparent; color: var(--accent-dark); }
+  button:focus-visible, textarea:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 12px 0; }
+  .card h2 { font-size: 15px; margin: 0 0 6px; color: var(--accent-dark); }
+  .patrow { display: flex; align-items: center; gap: 6px; background: var(--code-bg); border-radius: 8px; padding: 8px 12px; }
+  .patrow span.sl { color: #9aa3ab; font: 18px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  #pat { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--code-text); font: 17px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 4px; outline: none; }
+  .patrow:focus-within { outline: 2px solid var(--accent); }
+  .flags { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; }
+  .flags label { display: flex; gap: 6px; align-items: center; font-size: 14px; }
+  .flags input { width: 16px; height: 16px; margin: 0; }
+  .flags code { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+  .err { background: var(--err-bg); color: var(--err-text); border-radius: 6px; padding: 8px 12px; margin-top: 10px; font-size: 14px; }
+  .warn { background: var(--warn-bg); color: var(--warn-text); border-radius: 6px; padding: 8px 12px; margin-top: 10px; font-size: 13px; }
+  .top { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 10px; }
+  .top label { color: var(--muted); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+  select { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); max-width: 100%; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  textarea { width: 100%; height: 220px; resize: vertical; font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); white-space: pre-wrap; }
+  #view { height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 8px; background: var(--bg); font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; resize: vertical; }
+  mark { color: inherit; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.18); }
+  mark.m0 { background: var(--m1); } mark.m1 { background: var(--m2); }
+  mark.z { background: var(--accent); width: 2px; display: inline-block; height: 1.1em; vertical-align: text-bottom; padding: 0; box-shadow: none; }
+  .count { font-weight: 600; margin: 0 0 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 4px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td.c { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+  .tablewrap { overflow: auto; max-height: 340px; }
+  .ex { list-style: none; margin: 0; padding: 0; }
+  .ex li { display: grid; grid-template-columns: minmax(120px, 38%) 1fr; gap: 4px 12px; padding: 4px 0; border-top: 1px solid var(--line); }
+  .ex li:first-child { border-top: 0; }
+  .ex code, td code { font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all; background: var(--bg); padding: 0 4px; border-radius: 4px; }
+  pre.code { background: var(--code-bg); color: var(--code-text); border-radius: 8px; padding: 10px 12px; overflow: auto; margin: 6px 0 10px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+  .codebar { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-weight: 600; }
+  .codebar button { padding: 2px 10px; font-size: 13px; }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 16px; margin: 12px 0; }
+  details > summary { cursor: pointer; font-weight: 600; color: var(--accent-dark); }
+  .help { color: var(--muted); font-size: 13px; margin: 4px 0 8px; }
+  input[type=text] { font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); width: 100%; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 24px; }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } .ex li { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>RegexRanch <span class="badge">offline</span></h1>
+  <p class="sub">Build and test regular expressions (patterns for finding text). Type a pattern, paste some text, and see every match light up, with a plain-English explanation of what your pattern does. Nothing is sent anywhere: this page makes no network requests.</p>
+
+  <div class="top">
+    <label>Start from an example <select id="ex"><option value="">Choose an example...</option></select></label>
+    <button type="button" class="secondary" id="clear">Clear all</button>
+  </div>
+
+  <div class="card">
+    <h2>Pattern</h2>
+    <div class="patrow"><span class="sl">/</span><input id="pat" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Regular expression pattern" placeholder="type a pattern, e.g. \d+"><span class="sl">/</span><span class="sl" id="fshow"></span></div>
+    <div class="flags">
+      <label><input type="checkbox" id="fg" checked><code>g</code> find all matches</label>
+      <label><input type="checkbox" id="fi"><code>i</code> ignore upper/lower case</label>
+      <label><input type="checkbox" id="fm"><code>m</code> ^ and $ work on each line</label>
+      <label><input type="checkbox" id="fs"><code>s</code> dot also matches line breaks</label>
+      <label><input type="checkbox" id="fu"><code>u</code> full Unicode</label>
+    </div>
+    <div id="err" class="err" hidden></div>
+    <div id="warn" class="warn" hidden></div>
+  </div>
+
+  <div class="card">
+    <h2>Test text</h2>
+    <div class="two">
+      <textarea id="txt" spellcheck="false" aria-label="Text to search" placeholder="Paste or type the text to search here"></textarea>
+      <div id="view" aria-live="polite"></div>
+    </div>
+    <p class="help">Left: your text. Right: the same text with the matches highlighted (alternating colours so neighbouring matches are easy to tell apart).</p>
+  </div>
+
+  <div class="card">
+    <h2 id="mh">Matches</h2>
+    <div class="tablewrap" id="mt"></div>
+  </div>
+
+  <details open>
+    <summary>What does my pattern mean?</summary>
+    <div id="expl" style="margin-top:8px"></div>
+  </details>
+
+  <details>
+    <summary>Replace</summary>
+    <p class="help">Type what to put in place of each match. Use <code>$1</code>, <code>$2</code> for capture groups, <code>$&lt;name&gt;</code> for named groups, <code>$&amp;</code> for the whole match and <code>$$</code> for a real dollar sign.</p>
+    <input type="text" id="repl" spellcheck="false" placeholder="replacement text" aria-label="Replacement text">
+    <pre class="code" id="rout"></pre>
+  </details>
+
+  <details>
+    <summary>Use it in code</summary>
+    <p class="help">The same pattern, ready to paste. Python and grep differ a little from JavaScript, so test there too.</p>
+    <div class="codebar">JavaScript <button type="button" class="secondary" data-copy="cjs">Copy</button></div><pre class="code" id="cjs"></pre>
+    <div class="codebar">Python <button type="button" class="secondary" data-copy="cpy">Copy</button></div><pre class="code" id="cpy"></pre>
+    <div class="codebar">grep (Linux, macOS) <button type="button" class="secondary" data-copy="cgr">Copy</button></div><pre class="code" id="cgr"></pre>
+  </details>
+
+  <details>
+    <summary>Cheat sheet</summary>
+    <ul class="ex" id="cheat"></ul>
+  </details>
+
+  <footer>This page uses JavaScript's regular expressions, which your browser runs on your computer. The basics are the same in Python, Java, PHP, grep and most other tools, but details differ: for example, Python writes named groups as <code>(?P&lt;name&gt;...)</code> (the code snippet converts that for you), and some tools can't use lookbehind. If a pattern takes more than about a second, the page stops it and says so, which protects you from patterns that can freeze a computer.</footer>
+</main>
+<script>
+"use strict";
+// ================= RegexRanch core (no page access) =================
+// ---- parser for JavaScript regular expression syntax, used for the explanation
+function parseRe(src) {
+  var i = 0, n = src.length, groups = 0;
+  function fail(m) { throw new Error(m); }
+  function parseAlt() {
+    var s = i, alts = [parseSeq()];
+    while (src.charAt(i) === "|") { i++; alts.push(parseSeq()); }
+    return alts.length === 1 ? alts[0] : { t: "alt", alts: alts, s: s, e: i };
+  }
+  function parseSeq() {
+    var s = i, items = [];
+    while (i < n && src.charAt(i) !== "|" && src.charAt(i) !== ")") items.push(parseQuant(parseAtom()));
+    return { t: "seq", items: items, s: s, e: i };
+  }
+  function parseQuant(a) {
+    var c = src.charAt(i), min, max, s = i, m;
+    if (c === "*") { min = 0; max = Infinity; i++; }
+    else if (c === "+") { min = 1; max = Infinity; i++; }
+    else if (c === "?") { min = 0; max = 1; i++; }
+    else if (c === "{" && (m = /^\{(\d+)(,(\d*))?\}/.exec(src.slice(i)))) {
+      min = +m[1]; max = m[2] === undefined ? min : (m[3] === "" ? Infinity : +m[3]); i += m[0].length;
+    } else return a;
+    var lazy = false;
+    if (src.charAt(i) === "?") { lazy = true; i++; }
+    return { t: "quant", min: min, max: max, lazy: lazy, node: a, s: a.s, e: i };
+  }
+  function parseAtom() {
+    var s = i, c = src.charAt(i), m;
+    if (c === "(") {
+      i++;
+      var kind = "cap", name = null, idx = 0;
+      if (src.substr(i, 2) === "?:") { kind = "nc"; i += 2; }
+      else if (src.substr(i, 2) === "?=") { kind = "la"; i += 2; }
+      else if (src.substr(i, 2) === "?!") { kind = "nla"; i += 2; }
+      else if (src.substr(i, 3) === "?<=") { kind = "lb"; i += 3; }
+      else if (src.substr(i, 3) === "?<!") { kind = "nlb"; i += 3; }
+      else if ((m = /^\?<([A-Za-z_$][\w$]*)>/.exec(src.slice(i)))) { kind = "cap"; name = m[1]; i += m[0].length; idx = ++groups; }
+      else if (src.charAt(i) === "?") fail("Unknown group type");
+      else idx = ++groups;
+      var body = parseAlt();
+      if (src.charAt(i) !== ")") fail("Missing closing )");
+      i++;
+      return { t: "group", kind: kind, name: name, idx: idx, body: body, s: s, e: i };
+    }
+    if (c === "[") return parseClass();
+    if (c === "\\") return parseEscape(false);
+    i++;
+    if (c === ".") return { t: "any", s: s, e: i };
+    if (c === "^" || c === "$") return { t: "anchor", v: c, s: s, e: i };
+    if (c >= "\ud800" && c <= "\udbff" && /[\udc00-\udfff]/.test(src.charAt(i))) { i++; }
+    return { t: "lit", v: src.slice(s, i), s: s, e: i };
+  }
+  function parseEscape(inClass) {
+    var s = i; i++;
+    if (i >= n) fail("Pattern ends with a backslash");
+    var c = src.charAt(i), m, rest = src.slice(i + 1);
+    i++;
+    if ("dDwWsS".indexOf(c) > -1) return { t: "esc", k: "class", v: c, s: s, e: i };
+    if (!inClass && (c === "b" || c === "B")) return { t: "esc", k: "bound", v: c, s: s, e: i };
+    if (inClass && c === "b") return { t: "lit", v: "\b", raw: "\\b", s: s, e: i };
+    if (!inClass && /[1-9]/.test(c)) { var d = /^\d*/.exec(rest)[0]; i += d.length; return { t: "esc", k: "ref", v: c + d, s: s, e: i }; }
+    if (!inClass && c === "k" && (m = /^<([A-Za-z_$][\w$]*)>/.exec(rest))) { i += m[0].length; return { t: "esc", k: "nref", v: m[1], s: s, e: i }; }
+    if ((c === "p" || c === "P") && (m = /^\{([^}]*)\}/.exec(rest))) { i += m[0].length; return { t: "esc", k: "prop", v: m[1], neg: c === "P", s: s, e: i }; }
+    if (c === "u" && (m = /^\{([0-9A-Fa-f]+)\}/.exec(rest))) { i += m[0].length; return { t: "lit", v: String.fromCodePoint(parseInt(m[1], 16)), raw: src.slice(s, i), s: s, e: i }; }
+    if (c === "u" && (m = /^[0-9A-Fa-f]{4}/.exec(rest))) { i += 4; return { t: "lit", v: String.fromCharCode(parseInt(m[0], 16)), raw: src.slice(s, i), s: s, e: i }; }
+    if (c === "x" && (m = /^[0-9A-Fa-f]{2}/.exec(rest))) { i += 2; return { t: "lit", v: String.fromCharCode(parseInt(m[0], 16)), raw: src.slice(s, i), s: s, e: i }; }
+    if (c === "c" && /^[A-Za-z]/.test(rest)) { i += 1; return { t: "lit", v: String.fromCharCode(rest.charCodeAt(0) % 32), raw: src.slice(s, i), s: s, e: i }; }
+    var map = { n: "\n", r: "\r", t: "\t", f: "\f", v: "\v", "0": "\0" };
+    if (map[c] !== undefined) return { t: "lit", v: map[c], raw: "\\" + c, s: s, e: i };
+    return { t: "lit", v: c, raw: "\\" + c, esc: true, s: s, e: i };
+  }
+  function parseClass() {
+    var s = i; i++;
+    var neg = false, items = [];
+    if (src.charAt(i) === "^") { neg = true; i++; }
+    function one() {
+      if (i >= n) fail("Missing closing ]");
+      if (src.charAt(i) === "\\") return parseEscape(true);
+      var ch = src.charAt(i), st = i; i++;
+      if (ch >= "\ud800" && ch <= "\udbff" && /[\udc00-\udfff]/.test(src.charAt(i))) i++;
+      return { t: "lit", v: src.slice(st, i), s: st, e: i };
+    }
+    while (src.charAt(i) !== "]") {
+      var a = one();
+      if (src.charAt(i) === "-" && i + 1 < n && src.charAt(i + 1) !== "]") {
+        i++; var b = one();
+        if (a.t === "lit" && b.t === "lit") { items.push({ t: "range", from: a, to: b }); continue; }
+        items.push(a, { t: "lit", v: "-", s: i, e: i }, b); continue;
+      }
+      items.push(a);
+    }
+    i++;
+    return { t: "class", neg: neg, items: items, s: s, e: i };
+  }
+  var root = parseAlt();
+  if (i < n) fail(src.charAt(i) === ")" ? "Unmatched closing )" : "Unexpected character");
+  root.groups = groups;
+  return root;
+}
+
+// ---- plain-English descriptions
+function vis(ch) {
+  var map = { " ": "a space", "\t": "a tab", "\n": "a new line", "\r": "a carriage return", "\f": "a form feed", "\v": "a vertical tab", "\0": "a null character", "\b": "a backspace" };
+  if (map[ch] !== undefined) return map[ch];
+  var cp = ch.codePointAt(0);
+  if (cp < 32 || cp === 127) return "the control character U+" + ("0000" + cp.toString(16).toUpperCase()).slice(-4);
+  return "\"" + ch + "\"";
+}
+var CLASS_TXT = { d: "a digit (0-9)", D: "anything except a digit", w: "a letter, digit or underscore", W: "anything except a letter, digit or underscore", s: "a space, tab or line break", S: "anything except a space, tab or line break" };
+function descEsc(e) {
+  if (e.k === "class") return CLASS_TXT[e.v];
+  if (e.k === "bound") return e.v === "b" ? "a word boundary (the edge between a word character and a non-word character)" : "a spot that is NOT a word boundary";
+  if (e.k === "ref") return "the same text that capture group " + e.v + " matched";
+  if (e.k === "nref") return "the same text that the group named \"" + e.v + "\" matched";
+  if (e.k === "prop") return (e.neg ? "any character that is NOT in the Unicode category " : "any character in the Unicode category ") + "\"" + e.v + "\"" + " (needs the u flag)";
+  return "";
+}
+function descClassItem(it) {
+  if (it.t === "range") return it.from.v + " to " + it.to.v;
+  if (it.t === "esc") return descEsc(it);
+  return vis(it.v).replace(/^a /, "");
+}
+function descClass(c) {
+  var parts = c.items.map(descClassItem);
+  if (!parts.length) return c.neg ? "any character" : "nothing (an empty set never matches)";
+  return (c.neg ? "any character except" : "one character from") + (parts.length > 1 ? ": " : " ") + parts.join(parts.some(function (p) { return / or /.test(p); }) ? "; " : ", ");
+}
+function quantText(q) {
+  var t, lz = q.lazy;
+  if (q.min === 0 && q.max === Infinity) t = "zero or more times";
+  else if (q.min === 1 && q.max === Infinity) t = "one or more times";
+  else if (q.min === 0 && q.max === 1) t = "optionally (zero or one time)";
+  else if (q.max === Infinity) t = q.min + " or more times";
+  else if (q.min === q.max) t = "exactly " + q.min + (q.min === 1 ? " time" : " times");
+  else t = q.min + " to " + q.max + " times";
+  if (q.max !== 1 && q.min !== q.max) t += lz ? ", as few as possible" : ", as many as possible";
+  else if (q.min === 0 && q.max === 1 && lz) t += ", preferring to skip it";
+  return t;
+}
+function descAtom(a, flags) {
+  var f = flags || "";
+  if (a.t === "lit") return "the character " + vis(a.v);
+  if (a.t === "any") return f.indexOf("s") > -1 ? "any character at all (including line breaks)" : "any character except a line break";
+  if (a.t === "anchor") {
+    var ml = f.indexOf("m") > -1;
+    return a.v === "^" ? (ml ? "the start of a line" : "the start of the text") : (ml ? "the end of a line" : "the end of the text");
+  }
+  if (a.t === "esc") return descEsc(a);
+  if (a.t === "class") return descClass(a);
+  return "";
+}
+var GROUP_TXT = {
+  cap: "Capture group", nc: "A group that is not captured", la: "Look ahead: only if it is followed by (not part of the match)",
+  nla: "Look ahead: only if it is NOT followed by", lb: "Look behind: only if it is preceded by (not part of the match)", nlb: "Look behind: only if it is NOT preceded by"
+};
+// Build rows {d: depth, f: pattern fragment, t: text}
+function explain(src, flags) {
+  var root = parseRe(src), rows = [];
+  function row(d, node, t) { rows.push({ d: d, f: src.slice(node.s, node.e), t: t }); }
+  function walkSeq(seq, d) {
+    var k = 0, items = seq.items;
+    while (k < items.length) {
+      var it = items[k];
+      if (it.t === "lit" && !it.esc || it.t === "lit" && it.esc) {
+        var j = k, txt = "";
+        while (j < items.length && items[j].t === "lit") { txt += items[j].v; j++; }
+        if (j - k > 1 && !/[\u0000-\u001f]/.test(txt)) { rows.push({ d: d, f: src.slice(items[k].s, items[j - 1].e), t: "the text \"" + txt + "\"" }); k = j; continue; }
+      }
+      walkNode(it, d); k++;
+    }
+  }
+  function walkNode(a, d) {
+    if (a.t === "seq") return walkSeq(a, d);
+    if (a.t === "alt") {
+      row(d, a, "Either of " + a.alts.length + " options:");
+      a.alts.forEach(function (s, q) {
+        if (!s.items.length) rows.push({ d: d + 1, f: "", t: "Option " + (q + 1) + ": nothing (an empty option)" });
+        else { rows.push({ d: d + 1, f: src.slice(s.s, s.e), t: "Option " + (q + 1) + ":" }); walkSeq(s, d + 2); }
+      });
+      return;
+    }
+    if (a.t === "group") {
+      var label = GROUP_TXT[a.kind];
+      if (a.kind === "cap") label += " " + a.idx + (a.name ? " (named \"" + a.name + "\")" : "");
+      row(d, a, label + ":");
+      if (!a.body.items && a.body.t === "seq" && !a.body.items.length) return;
+      walkNode(a.body, d + 1); return;
+    }
+    if (a.t === "quant") {
+      var inner = a.node;
+      if (inner.t === "group") {
+        var gl = GROUP_TXT[inner.kind] + (inner.kind === "cap" ? " " + inner.idx + (inner.name ? " (named \"" + inner.name + "\")" : "") : "");
+        row(d, a, gl + ", repeated " + quantText(a) + ":");
+        walkNode(inner.body, d + 1);
+      } else row(d, a, descAtom(inner, flags) + ", " + quantText(a));
+      return;
+    }
+    row(d, a, descAtom(a, flags));
+  }
+  walkNode(root, 0);
+  return { rows: rows, groups: root.groups };
+}
+
+// ---- code snippets
+function jsLiteral(p, f) {
+  var out = "", esc = false, inCls = false, k, c;
+  for (k = 0; k < p.length; k++) {
+    c = p.charAt(k);
+    if (esc) { out += c; esc = false; continue; }
+    if (c === "\\") { out += c; esc = true; continue; }
+    if (c === "[") inCls = true; else if (c === "]") inCls = false;
+    if (c === "/" && !inCls) out += "\\/"; else if (c === "\n") out += "\\n"; else out += c;
+  }
+  return "/" + (out === "" ? "(?:)" : out) + "/" + f;
+}
+function pyString(p) {
+  p = p.replace(/(?<!\\)\(\?<([A-Za-z_$][\w$]*)>/g, "(?P<$1>").replace(/\\k<([A-Za-z_$][\w$]*)>/g, "(?P=$1)");
+  if (/\n/.test(p)) p = p.replace(/\n/g, "\\n");
+  var q = p.indexOf('"') < 0 && !/\\$/.test(p) ? '"' : (p.indexOf("'") < 0 && !/\\$/.test(p) ? "'" : '"""');
+  return "r" + q + p + q;
+}
+function snippets(p, f) {
+  var js = "const re = " + jsLiteral(p, f) + ";\n" + (f.indexOf("g") > -1 ? "const matches = [...text.matchAll(re)];" : "const match = text.match(re);");
+  var pf = [];
+  if (f.indexOf("i") > -1) pf.push("re.IGNORECASE"); if (f.indexOf("m") > -1) pf.push("re.MULTILINE"); if (f.indexOf("s") > -1) pf.push("re.DOTALL");
+  var py = "import re\n\npattern = re.compile(" + pyString(p) + (pf.length ? ", " + pf.join(" | ") : "") + ")\n" +
+    (f.indexOf("g") > -1 ? "for m in pattern.finditer(text):\n    print(m.group(0))" : "m = pattern.search(text)\nif m:\n    print(m.group(0))");
+  var gp = "grep -oP '" + p.replace(/'/g, "'\\''") + "'" + (f.indexOf("i") > -1 ? " -i" : "") + " file.txt";
+  return { js: js, py: py, grep: gp, pyNote: (f.indexOf("s") > -1 && false) ? "" : "" };
+}
+
+// ---- matching job (runs in a worker so a slow pattern can't freeze the page)
+function matchJob(d) {
+  var out = { matches: [], more: false, replaced: null, error: null, ms: 0 }, t0 = Date.now();
+  try {
+    var fl = d.f.replace(/[gy]/g, ""), g = d.f.indexOf("g") > -1;
+    var re = new RegExp(d.p, fl + "g"), m, k, n = 0;
+    while ((m = re.exec(d.text)) !== null) {
+      if (n >= d.limit) { out.more = true; break; }
+      var item = { s: m[0], i: m.index, g: [], n: null };
+      for (k = 1; k < m.length; k++) item.g.push(m[k] === undefined ? null : m[k]);
+      if (m.groups) { item.n = {}; for (var nm in m.groups) item.n[nm] = m.groups[nm] === undefined ? null : m.groups[nm]; }
+      out.matches.push(item); n++;
+      if (m[0] === "") {
+        var cp = d.text.codePointAt(re.lastIndex);
+        re.lastIndex += (fl.indexOf("u") > -1 && cp > 0xffff) ? 2 : 1;
+      }
+      if (!g) break;
+    }
+    if (d.repl !== null && d.repl !== undefined) out.replaced = d.text.replace(new RegExp(d.p, fl + (g ? "g" : "")), d.repl);
+  } catch (e) { out.error = String(e && e.message || e); }
+  out.ms = Date.now() - t0;
+  return out;
+}
+function lineCol(text, idx) {
+  var line = 1, last = -1, k = text.indexOf("\n");
+  while (k > -1 && k < idx) { line++; last = k; k = text.indexOf("\n", k + 1); }
+  return { line: line, col: idx - last };
+}
+var EXAMPLES = [
+  { n: "Email addresses", p: "[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+", f: "g", t: "Contact ann@example.com or bob.smith+news@mail.example.org.\nNot an email: ann@ or @example.com.\n", r: "<$&>" },
+  { n: "Web links (http / https)", p: "https?:\\/\\/[^\\s\"'<>)]+", f: "gi", t: "Docs: https://example.com/docs?page=2 and http://localhost:3000/test.\nSecure sites use HTTPS://EXAMPLE.ORG too.\n", r: "[link]" },
+  { n: "Dates (YYYY-MM-DD) with named parts", p: "(?<year>\\d{4})-(?<month>0[1-9]|1[0-2])-(?<day>0[1-9]|[12]\\d|3[01])", f: "g", t: "Born 1990-07-14, moved 2015-02-03, nonsense 2020-13-45.\n", r: "$<day>/$<month>/$<year>" },
+  { n: "Times like 14:30 or 9:05 PM", p: "\\b(?:[01]?\\d|2[0-3]):[0-5]\\d(?:\\s?[AP]M)?\\b", f: "gi", t: "Meet at 14:30, lunch 12:05 pm, bed by 9:45 PM. Not 25:99.\n", r: "" },
+  { n: "US phone numbers", p: "\\(?\\b\\d{3}\\)?[-.\\s]?\\d{3}[-.\\s]?\\d{4}\\b", f: "g", t: "Call (555) 123-4567 or 555.987.6543 or 5551234567.\nToo short: 555-1234.\n", r: "XXX-XXX-XXXX" },
+  { n: "IPv4 addresses", p: "\\b(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\b", f: "g", t: "Servers: 192.168.1.10, 10.0.0.255 and 8.8.8.8.\nInvalid: 999.1.1.1 and 1.2.3.\n", r: "" },
+  { n: "Hex colours", p: "#(?:[0-9a-f]{3}){1,2}\\b", f: "gi", t: "Use #fff, #1A2b3C and #0d9488. Not #12 or #ggg.\n", r: "" },
+  { n: "Repeated words (the the)", p: "\\b(\\w+)\\s+\\1\\b", f: "gi", t: "This is is a test of the the repeated words.\nNo problem here.\n", r: "$1" },
+  { n: "Extra spaces at line ends", p: "[ \\t]+$", f: "gm", t: "Line one   \nLine two\nLine three \t\n", r: "" },
+  { n: "HTML tags", p: "<\\/?([a-z][a-z0-9]*)\\b[^>]*>", f: "gi", t: "<p class=\"intro\">Hello <b>world</b></p>\n<br/>\n", r: "" },
+  { n: "Numbers (with decimals and minus)", p: "-?\\b\\d+(?:\\.\\d+)?\\b", f: "g", t: "Temperatures: -3.5, 12, 0.75 and 1000.\n", r: "" },
+  { n: "Text in quotes", p: "\"([^\"\\\\]|\\\\.)*\"", f: "g", t: "She said \"hello\" and he said \"it's \\\"fine\\\"\".\n", r: "" },
+  { n: "Key=value pairs", p: "(?<key>\\w+)=(?<value>[^;\\n]*)", f: "g", t: "host=localhost;port=8080;debug=true\nname=My App\n", r: "$<value> ($<key>)" },
+  { n: "Markdown links [text](url)", p: "\\[([^\\]]+)\\]\\(([^)]+)\\)", f: "g", t: "See [the docs](https://example.com/docs) and [home](/).\n", r: "$1: $2" },
+  { n: "Strong password check (lookaheads)", p: "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^\\w\\s]).{10,}$", f: "gm", t: "Tr0ub4dor&3xtra\npassword\nLongButNoDigits!!\nGood#Pass99word\n", r: "" },
+  { n: "camelCase words (split before capitals)", p: "(?<=[a-z])(?=[A-Z])", f: "g", t: "myVariableName and anotherOne\n", r: "_" }
+];
+if (false) module.exports = { parseRe: parseRe, explain: explain, snippets: snippets, matchJob: matchJob, lineCol: lineCol, EXAMPLES: EXAMPLES, jsLiteral: jsLiteral, pyString: pyString, quantText: quantText };
+
+(function () {
+  if (typeof document === "undefined") return;
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  var LIMIT = 1000, canWorker = true, worker = null, jobId = 0, killTimer = null, workerUrl = null, timer = null;
+
+  function flags() { return (["g", "i", "m", "s", "u"].filter(function (f) { return $("f" + f).checked; })).join(""); }
+
+  function runJob(data, cb) {
+    var id = ++jobId;
+    if (worker) { worker.terminate(); worker = null; }
+    clearTimeout(killTimer);
+    if (!canWorker) { cb(matchJob(data)); return; }
+    try {
+      if (!workerUrl) workerUrl = URL.createObjectURL(new Blob(["onmessage=function(e){postMessage((" + matchJob.toString() + ")(e.data))}"], { type: "text/javascript" }));
+      worker = new Worker(workerUrl);
+    } catch (e) { canWorker = false; cb(matchJob(data)); return; }
+    var w = worker;
+    w.onmessage = function (e) { if (id !== jobId) return; clearTimeout(killTimer); w.terminate(); worker = null; cb(e.data); };
+    w.onerror = function () { if (id !== jobId) return; clearTimeout(killTimer); canWorker = false; worker = null; cb(matchJob(data)); };
+    killTimer = setTimeout(function () { if (id !== jobId) return; w.terminate(); worker = null; cb({ timeout: true }); }, 1200);
+    w.postMessage(data);
+  }
+
+  function schedule() { clearTimeout(timer); timer = setTimeout(update, 120); }
+
+  function friendly(msg) {
+    msg = msg.replace(/^Invalid regular expression:\s*/, "").replace(/^\/.*\/[a-z]*:\s*/, "");
+    return msg.charAt(0).toUpperCase() + msg.slice(1);
+  }
+
+  function update() {
+    var p = $("pat").value, f = flags(), text = $("txt").value;
+    $("fshow").textContent = f;
+    var errBox = $("err"), warn = $("warn");
+    errBox.hidden = true; warn.hidden = true;
+    renderCode(p, f);
+    if (p === "") {
+      $("view").textContent = text; $("mh").textContent = "Matches"; $("mt").textContent = "";
+      $("mt").appendChild(el("p", "help", "Type a pattern above to start.")); $("rout").textContent = ""; renderExplain(p, f); return;
+    }
+    // syntax check on the page itself, so errors show instantly
+    try { new RegExp(p, f); } catch (e) {
+      errBox.hidden = false; errBox.textContent = "This pattern isn't valid: " + friendly(String(e.message));
+      $("view").textContent = text; $("mh").textContent = "Matches"; $("mt").textContent = ""; $("rout").textContent = ""; $("expl").textContent = ""; return;
+    }
+    if (/\((?:\?:)?(?:\\.|\[[^\]]*\]|[^()\\\[\]|])[+*]\)[+*{]/.test(p)) { warn.hidden = false; warn.textContent = "Heads up: a repeat of a group that is itself repeated, like (a+)+, can become extremely slow on some text. If the page says it was stopped, rewrite that part."; }
+    renderExplain(p, f);
+    var repl = $("repl").value;
+    runJob({ p: p, f: f, text: text, repl: repl, limit: LIMIT }, function (r) { show(r, p, f, text); });
+  }
+
+  function show(r, p, f, text) {
+    var view = $("view"), mt = $("mt");
+    view.textContent = ""; mt.textContent = "";
+    if (r.timeout) {
+      $("err").hidden = false; $("err").textContent = "That pattern took too long (over a second) and was stopped. It probably has a repeat inside a repeat, such as (a+)+. Try a simpler version.";
+      view.textContent = text; $("mh").textContent = "Matches"; $("rout").textContent = ""; return;
+    }
+    if (r.error) { $("err").hidden = false; $("err").textContent = "Something went wrong: " + friendly(r.error); view.textContent = text; return; }
+    var ms = r.matches, pos = 0;
+    ms.forEach(function (m, q) {
+      if (m.i > pos) view.appendChild(document.createTextNode(text.slice(pos, m.i)));
+      if (m.s === "") { var z = el("mark", "z"); z.title = "Empty match at position " + m.i; view.appendChild(z); pos = m.i; }
+      else { var mk = el("mark", "m" + (q % 2), m.s); mk.title = "Match " + (q + 1); view.appendChild(mk); pos = m.i + m.s.length; }
+    });
+    if (pos < text.length) view.appendChild(document.createTextNode(text.slice(pos)));
+    $("mh").textContent = ms.length === 0 ? "Matches: none" : "Matches: " + ms.length + (r.more ? "+ (showing the first " + LIMIT + ")" : "");
+    if (!ms.length) { mt.appendChild(el("p", "help", text === "" ? "Type or paste some text to search." : "Nothing in the text matches this pattern.")); }
+    else {
+      var t = el("table"), hd = el("tr");
+      ["#", "Matched text", "Line:column", "Groups"].forEach(function (h) { hd.appendChild(el("th", "", h)); });
+      t.appendChild(hd);
+      ms.forEach(function (m, q) {
+        var tr = el("tr"), lc = lineCol(text, m.i);
+        tr.appendChild(el("td", "", String(q + 1)));
+        tr.appendChild(el("td", "c", m.s === "" ? "(empty match)" : m.s));
+        tr.appendChild(el("td", "", lc.line + ":" + lc.col));
+        var gt = el("td", "c"), names = m.n ? Object.keys(m.n) : [], lines = [];
+        m.g.forEach(function (v, k) { lines.push((k + 1) + ": " + (v === null ? "(did not take part)" : v)); });
+        names.forEach(function (nm) { lines.push(nm + " = " + (m.n[nm] === null ? "(did not take part)" : m.n[nm])); });
+        gt.textContent = lines.join("\n");
+        tr.appendChild(gt); t.appendChild(tr);
+      });
+      mt.appendChild(t);
+    }
+    $("rout").textContent = r.replaced === null || r.replaced === undefined ? "" : r.replaced;
+    if ($("repl").value === "") $("rout").textContent = "(type a replacement above to see the result)";
+  }
+
+  function renderExplain(p, f) {
+    var box = $("expl"); box.textContent = "";
+    if (p === "") { box.appendChild(el("p", "help", "Type a pattern and each part is explained here, in plain English.")); return; }
+    var x;
+    try { x = explain(p, f); } catch (e) { box.appendChild(el("p", "help", "I couldn't explain this pattern (" + e.message + ").")); return; }
+    var t = el("table");
+    x.rows.forEach(function (r) {
+      var tr = el("tr"), a = el("td"), b = el("td", "", r.t);
+      var c = el("code", "", r.f); a.appendChild(c); a.style.paddingLeft = (8 + r.d * 18) + "px"; a.style.width = "38%";
+      tr.appendChild(a); tr.appendChild(b); t.appendChild(tr);
+    });
+    box.appendChild(t);
+    var n = x.groups;
+    box.appendChild(el("p", "help", n ? "This pattern has " + n + " capture group" + (n === 1 ? "" : "s") + ": the parts in plain (...) brackets. Their matched text is listed in the Groups column above, and can be reused as $1, $2 ... in the Replace box." : "This pattern has no capture groups."));
+  }
+
+  function renderCode(p, f) {
+    var s = snippets(p, f);
+    $("cjs").textContent = s.js; $("cpy").textContent = s.py; $("cgr").textContent = s.grep;
+  }
+
+  // ---- examples, cheat sheet, buttons ----
+  var ex = $("ex");
+  EXAMPLES.forEach(function (e, k) { ex.appendChild(new Option(e.n, String(k))); });
+  function load(e) {
+    $("pat").value = e.p; ["g", "i", "m", "s", "u"].forEach(function (c) { $("f" + c).checked = e.f.indexOf(c) > -1; });
+    $("txt").value = e.t; $("repl").value = e.r || ""; update();
+  }
+  ex.addEventListener("change", function () { if (ex.value !== "") load(EXAMPLES[+ex.value]); ex.value = ""; });
+  $("clear").addEventListener("click", function () { $("pat").value = ""; $("txt").value = ""; $("repl").value = ""; update(); });
+  ["pat", "txt", "repl"].forEach(function (id) { $(id).addEventListener("input", schedule); });
+  ["g", "i", "m", "s", "u"].forEach(function (c) { $("f" + c).addEventListener("change", update); });
+  document.querySelectorAll("[data-copy]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var txt = $(b.getAttribute("data-copy")).textContent;
+      var done = function () { b.textContent = "Copied!"; setTimeout(function () { b.textContent = "Copy"; }, 1500); };
+      var fb = function () { var t = document.createElement("textarea"); t.value = txt; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); done(); } catch (e) {} document.body.removeChild(t); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(done, fb); else fb();
+    });
+  });
+  // keep the highlighted view scrolled with the text box
+  $("txt").addEventListener("scroll", function () { $("view").scrollTop = $("txt").scrollTop; });
+
+  var CHEAT = [
+    ["abc", "The exact text abc"], [".", "Any one character (except a line break)"], ["\\d  \\w  \\s", "A digit; a letter, digit or underscore; a space, tab or line break"],
+    ["\\D  \\W  \\S", "The opposite of each of those"], ["[abc]", "One of a, b or c"], ["[a-z0-9]", "One lowercase letter or digit"], ["[^abc]", "Any character except a, b or c"],
+    ["a|b", "a or b"], ["a*", "Zero or more a's"], ["a+", "One or more a's"], ["a?", "Zero or one a (optional)"], ["a{3}  a{2,5}  a{2,}", "Exactly 3; 2 to 5; 2 or more"],
+    ["a+?  a*?", "Lazy: as few as possible (default is as many as possible)"], ["^  $", "Start and end of the text (or of each line with the m flag)"], ["\\b  \\B", "A word edge; not a word edge"],
+    ["(abc)", "Capture group: remembers what matched, as $1, $2 ..."], ["(?:abc)", "Group without remembering"], ["(?<name>abc)", "Named capture group"], ["\\1  \\k<name>", "The same text again that a group matched"],
+    ["(?=abc)  (?!abc)", "Only if followed by abc; only if NOT followed by abc"], ["(?<=abc)  (?<!abc)", "Only if preceded by abc; only if NOT preceded by abc"],
+    ["\\.  \\*  \\(  \\\\", "A real dot, star, bracket or backslash (escape special characters with \\)"], ["\\n  \\t", "A new line; a tab"], ["\\p{L}  \\p{Lu}", "Any letter; any capital letter (needs the u flag)"]
+  ];
+  var ul = $("cheat");
+  CHEAT.forEach(function (c) { var li = el("li"); li.appendChild(el("code", "", c[0])); li.appendChild(el("span", "", c[1])); ul.appendChild(li); });
+
+  load(EXAMPLES[0]);
+})();
+
+</script>
+</body>
+</html>
