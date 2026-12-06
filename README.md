@@ -21,3 +21,5 @@ Notes:
 - I tested the examples, the matching (against JavaScript's own `matchAll`), the explanation parser on about 30 tricky patterns, the Python snippet (by running it), and the page in a browser in light, dark and phone widths.
 
 Just open `RegexRanch.html` in any browser. It works with no internet connection.
+
+<img width="840" height="975" alt="RR" src="https://github.com/user-attachments/assets/5960f846-f551-4900-9a58-0f4dbb1f3bd1" />
